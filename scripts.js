@@ -3,62 +3,62 @@ const input = document.getElementById("input");
 const list = document.getElementById("list");
 const sortUp = document.getElementById("sortUp");
 const sortDown = document.getElementById("sortDown");
-const shoppingList = [];
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-
-  addToList();
-});
-
-function addToList() {
-  let itemText = input.value;
-
-  if (itemText) {
-    shoppingList.push(itemText);
-
-    createElements();
-  }
-}
-
-function createElements() {
+async function renderItems(items) {
   list.innerHTML = "";
-  for (let i = 0; i < shoppingList.length; i++) {
-    let itemText = shoppingList[i];
+  for (const item of items) {
     const itemElement = document.createElement("li");
+    itemElement.innerText = item.name;
 
-    itemElement.innerText = itemText;
-    // Left-Click Bought Toggle
+    if (item.bought) {
+      itemElement.innerHTML = `${item.name} <i class="fas fa-check"></i>`;
+    }
 
-    itemElement.addEventListener(
-      "click",
-      () =>
-        (itemElement.innerHTML = `${itemText} <i class="fas fa-check"></i> `)
-    );
-    // Right-Click Delete Item
-    itemElement.addEventListener("contextmenu", (e) => {
+    // Left-Click: toggle bought
+    itemElement.addEventListener("click", async () => {
+      const updated = await mockApi.toggleBought(item.id);
+      item.bought = updated.bought;
+      if (item.bought) {
+        itemElement.innerHTML = `${item.name} <i class="fas fa-check"></i>`;
+      } else {
+        itemElement.innerText = item.name;
+      }
+    });
+
+    // Right-Click: delete item
+    itemElement.addEventListener("contextmenu", async (e) => {
       e.preventDefault();
-
+      await mockApi.deleteItem(item.id);
       itemElement.remove();
     });
 
     list.appendChild(itemElement);
-
-    input.value = "";
   }
 }
 
-sortUp.addEventListener("click", sortingUp);
-
-function sortingUp() {
-  shoppingList.sort();
-  createElements();
+async function init() {
+  const items = await mockApi.getItems();
+  renderItems(items);
 }
 
-sortDown.addEventListener("click", sortingDown);
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const itemText = input.value.trim();
+  if (!itemText) return;
+  input.value = "";
+  await mockApi.addItem(itemText);
+  const items = await mockApi.getItems();
+  renderItems(items);
+});
 
-function sortingDown() {
-  shoppingList.sort();
-  shoppingList.reverse();
-  createElements();
-}
+sortUp.addEventListener("click", async () => {
+  const items = await mockApi.sortItems("asc");
+  renderItems(items);
+});
+
+sortDown.addEventListener("click", async () => {
+  const items = await mockApi.sortItems("desc");
+  renderItems(items);
+});
+
+init();
